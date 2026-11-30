@@ -126,6 +126,67 @@ No Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`):
 }
 ```
 
+### Runtime stdio em contêiner (host mínimo)
+
+O `.venv` e o comando acima continuam disponíveis. Para iniciar o mesmo servidor
+com apenas Docker no host, construa uma vez a imagem e configure o cliente para
+executar `docker compose run` com `-T` (sem TTY) e `-i` (stdin aberto):
+
+```powershell
+docker compose -f compose.runtime.yaml --profile runtime build runtime
+```
+
+Exemplo de configuração do Claude Desktop, mantendo o TOML já existente montado
+somente para leitura:
+
+```json
+{
+  "mcpServers": {
+    "financas": {
+      "command": "docker",
+      "args": [
+        "compose", "--project-name", "financas-mcp-runtime",
+        "-f", "compose.runtime.yaml", "--profile", "runtime",
+        "run", "--rm", "--no-deps", "-T", "-i", "runtime"
+      ],
+      "cwd": "C:\\Dev\\VSCodeProjects\\FinancasMCP"
+    }
+  }
+}
+```
+
+Por padrão, o Compose monta `%USERPROFILE%\.financas-mcp\config.toml` em
+`/run/financas-mcp/config.toml`. Se o TOML usar SSH, o caminho da chave do host
+não existe dentro do Linux. Mapeie a mesma chave para leitura, sem copiá-la, e
+use o overlay no cliente; o override de caminho aplica-se só ao ambiente
+`producao` e preserva a verificação `known_hosts`:
+
+```json
+{
+  "mcpServers": {
+    "financas": {
+      "command": "docker",
+      "args": [
+        "compose", "--project-name", "financas-mcp-runtime",
+        "-f", "compose.runtime.yaml", "-f", "compose.runtime-ssh.yaml",
+        "--profile", "runtime", "run", "--rm", "--no-deps", "-T", "-i", "runtime"
+      ],
+      "cwd": "C:\\Dev\\VSCodeProjects\\FinancasMCP",
+      "env": {
+        "FINANCAS_MCP_CONFIG_HOST_PATH": "C:\\Users\\<usuario>\\.financas-mcp\\config.toml",
+        "FINANCAS_MCP_SSH_KEY_HOST_PATH": "C:\\Users\\<usuario>\\.ssh\\financas.key"
+      }
+    }
+  }
+}
+```
+
+No TOML, mantenha o caminho da chave usado pelo `.venv`; no contêiner, o overlay
+usa `/run/ssh/financas.key`. A chave e o TOML são binds read-only, ficam fora da
+imagem e não são enviados no contexto de build. Para uma configuração fora do
+caminho padrão, defina `FINANCAS_MCP_CONFIG_HOST_PATH` no ambiente do cliente.
+O contêiner encerra quando o cliente fecha stdin.
+
 ## Testes
 
 ```powershell
@@ -136,11 +197,9 @@ $env:FINANCAS_MCP_AMBIENTE = "producao"; .\.venv\Scripts\python.exe tests\client
 ```
 
 O estágio `quality` executa Ruff e a suíte completa em Python 3.15 dentro do
-contêiner. Ele monta o `%USERPROFILE%\.financas-mcp\config.toml` somente para
-leitura e alcança os bancos locais publicados nas portas 5202 e 5302 por
-`host.docker.internal`. Se o arquivo estiver em outro lugar, defina
-`FINANCAS_MCP_CONFIG_HOST_PATH` para o caminho completo antes de executar o
-Compose.
+contêiner, inclusive os testes `banco_local`. Para estes testes, o TOML contém
+configuração de leitura para os bancos locais. A CI cria os bancos com as
+semeaduras de `tests/ci/`; eles são sintéticos e descartáveis.
 
 O mesmo comando sobe `postgres-permissoes`, sem porta publicada e com dados em
 tmpfs. Nele a suíte executa o SQL de provisionamento, testa rotação de senha,

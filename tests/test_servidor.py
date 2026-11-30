@@ -1,4 +1,4 @@
-"""Testes do servidor contra os bancos LOCAIS (dados de teste).
+"""Testes do servidor contra os bancos locais de dados sintéticos.
 
 Precisam do `~/.financas-mcp/config.toml` com o ambiente `local`, criado por
 `python -m financas_mcp.usuario_leitura local`. A barreira de SQL é testada
@@ -6,9 +6,9 @@ sem banco; o resto exercita as ferramentas e, principalmente, confirma que o
 banco recusa escrita e esconde toda tabela dos sistemas (só as views do esquema
 `leitura` são legíveis) mesmo quando a barreira de cima é contornada.
 
-Os que precisam de banco levam `@pytest.mark.banco_local`. Localmente rode a
-suíte inteira, sem filtro. Na CI, o job "Testes com banco" monta o CB e o CRV a
-partir do `main` de cada um, com os dados mínimos de `tests/ci/`, e roda todos.
+Os que precisam de banco levam `@pytest.mark.banco_local`. A validação completa
+monta o CB e o CRV a partir do `main` de cada um, semeia os dados mínimos de
+`tests/ci/` e roda a suíte sem filtro de marcadores.
 """
 
 from __future__ import annotations

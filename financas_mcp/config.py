@@ -72,7 +72,16 @@ def _ler(caminho: Path | None) -> dict:
 
 def _montar(dados: dict, ambiente: str) -> Config:
     bloco = dados["ambientes"][ambiente]
-    ssh = Ssh(**bloco["ssh"]) if "ssh" in bloco else None
+    if "ssh" in bloco:
+        dados_ssh = dict(bloco["ssh"])
+        # O overlay de runtime mapeia a chave do ambiente de produção para Linux.
+        # Sem este override, inclusive no .venv, o caminho configurado é mantido.
+        chave_container = os.environ.get("FINANCAS_MCP_CONTAINER_SSH_KEY_PRODUCAO") if ambiente == "producao" else None
+        if chave_container:
+            dados_ssh["chave"] = chave_container
+        ssh = Ssh(**dados_ssh)
+    else:
+        ssh = None
     sistemas = {nome: Banco(**valores) for nome, valores in bloco["sistemas"].items() if nome in SISTEMAS}
     return Config(ambiente=ambiente, ssh=ssh, sistemas=sistemas)
 

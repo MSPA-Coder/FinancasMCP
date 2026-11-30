@@ -2,6 +2,12 @@
 **/.git
 .venv
 **/.venv
+**/config.toml
+**/*.key
+**/*.pem
+**/id_rsa
+**/id_ed25519
+.ssh
 __pycache__
 **/__pycache__
 .pytest_cache

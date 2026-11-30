@@ -1,0 +1,11 @@
+services:
+  runtime:
+    environment:
+      FINANCAS_MCP_CONTAINER_SSH_KEY_PRODUCAO: /run/ssh/financas.key
+    volumes:
+      - type: bind
+        source: ${FINANCAS_MCP_SSH_KEY_HOST_PATH:?Defina FINANCAS_MCP_SSH_KEY_HOST_PATH para mapear a chave read-only}
+        target: /run/ssh/financas.key
+        read_only: true
+        bind:
+          create_host_path: false
