@@ -3,6 +3,10 @@
 Servidor MCP **somente leitura** que dá ao Claude acesso aos dados do
 ControleBancario (`cb`) e do ControleRendaVariavel (`crv`).
 
+No Claude Desktop, o modelo de [instruções do projeto Finanças](docs/instrucoes-do-projeto.md)
+acrescenta objetivos e preferências de apresentação às regras que o servidor
+MCP já fornece ao cliente.
+
 ## Ambiente oficial
 
 | Atividade | Ambiente |
