@@ -94,10 +94,10 @@ def _valor(v: Any) -> Any:
     return v
 
 
-def _executar(banco: Banco, porta: int, consultas: list[tuple[str, dict | tuple | None]],
+def _executar(banco: Banco, host: str, porta: int, consultas: list[tuple[str, dict | tuple | None]],
               limite: int) -> list[tuple[list[str], list]]:
     with psycopg.connect(
-        host=os.environ.get("FINANCAS_MCP_LOCAL_HOST", "127.0.0.1"),
+        host=host,
         port=porta, dbname=banco.banco, user=banco.usuario, password=banco.senha,
         connect_timeout=15, application_name="financas-mcp", autocommit=True,
     ) as conexao:
@@ -167,10 +167,12 @@ class Conexoes:
         if banco is None:
             raise ConsultaRecusada(f"Sistema '{sistema}' não configurado. Use: {', '.join(self.config.sistemas)}.")
         porta = await self._porta_local(sistema, banco)
+        # O túnel escuta no próprio processo, mesmo quando o banco local fica no host Docker.
+        host = "127.0.0.1" if self.config.ssh else os.environ.get("FINANCAS_MCP_LOCAL_HOST", "127.0.0.1")
         # psycopg síncrono numa thread: o assíncrono não roda no laço padrão do
         # Windows (Proactor), que é o do servidor MCP. O túnel segue no laço.
         try:
-            resultados = await asyncio.to_thread(_executar, banco, porta, consultas, limite)
+            resultados = await asyncio.to_thread(_executar, banco, host, porta, consultas, limite)
         except psycopg.errors.InsufficientPrivilege as exc:
             raise ConsultaRecusada(
                 "Sem permissão: só as views do esquema `leitura` estão liberadas para leitura (usuários, "

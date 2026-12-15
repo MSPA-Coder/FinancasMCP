@@ -38,17 +38,18 @@ async def main() -> None:
             ("cb_projecao_de_caixa", {"meses": 6}),
             ("crv_carteira", {}),
             ("crv_proventos", {"agrupar": "mes"}),
-            ("sql", {"sistema": "cb", "consulta": "select count(*) as lancamentos from cash_flow_entry"}),
-            ("sql", {"sistema": "cb", "consulta": "delete from cash_flow_entry"}),
+            ("sql", {"sistema": "cb", "consulta": "select count(*) as lancamentos from leitura.operacao"}),
+        ]
+        recusas = [
+            ("sql", {"sistema": "cb", "consulta": "delete from leitura.operacao where false"}),
             ("sql", {"sistema": "cb", "consulta": "select count(*) from app_user"}),
-            ("sql", {"sistema": "cb", "consulta": "select coluna_que_nao_existe from cash_flow_entry"}),
+            ("sql", {"sistema": "cb", "consulta": "select coluna_que_nao_existe from leitura.operacao"}),
         ]
         for nome, argumentos in chamadas:
             resposta = await sessao.call_tool(nome, argumentos)
             texto = resposta.content[0].text if resposta.content else ""
             if resposta.is_error:
-                print(f"  {nome}: ERRO (esperado nas duas últimas) -> {texto[:110]}")
-                continue
+                raise RuntimeError(f"Falha na consulta permitida: {nome}")
             dados = json.loads(texto)
             if nome == "sistemas":
                 print(f"  sistemas: ambiente={dados['ambiente']} {list(dados['sistemas'])}")
@@ -56,6 +57,11 @@ async def main() -> None:
                 print(f"  {nome}: {dados['quantidade']} linha(s), colunas={len(dados['colunas'])}")
             else:
                 print(f"  {nome}: " + ", ".join(f"{k}={v['quantidade']}" for k, v in dados.items()))
+        for nome, argumentos in recusas:
+            resposta = await sessao.call_tool(nome, argumentos)
+            if not resposta.is_error:
+                raise RuntimeError("O servidor aceitou uma consulta que deveria recusar")
+        print(f"Recusas esperadas confirmadas: {len(recusas)}")
 
 
 if __name__ == "__main__":
