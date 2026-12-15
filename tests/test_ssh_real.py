@@ -24,6 +24,29 @@ class Servidor(asyncssh.SSHServer):
         return True
 
 
+@pytest.mark.parametrize("com_tunel", [True, False])
+def test_destino_da_consulta_no_container(monkeypatch, com_tunel):
+    monkeypatch.setenv("FINANCAS_MCP_LOCAL_HOST", "host.docker.internal")
+    banco = Banco(5432, "qa", "qa", "sintetica")
+    ssh = Ssh("servidor", "qa", "chave", "pin") if com_tunel else None
+    gerente = conexao.Conexoes(Config("sintetico", ssh, {"cb": banco}))
+    destinos = []
+
+    async def porta_do_tunel(sistema, banco):
+        return 45678
+
+    def registrar(banco, host, porta, consultas, limite):
+        destinos.append((host, porta))
+        return [([], [])]
+
+    if com_tunel:
+        monkeypatch.setattr(gerente, "_porta_local", porta_do_tunel)
+    monkeypatch.setattr(conexao, "_executar", registrar)
+    asyncio.run(gerente.consultar("cb", "SELECT 1"))
+    esperado = ("127.0.0.1", 45678) if com_tunel else ("host.docker.internal", 5432)
+    assert destinos == [esperado]
+
+
 @pytest.mark.parametrize("falha", [None, "chave_host", "chave_cliente"])
 def test_tunel_real_cache_concorrente_reconexao_e_pinagem(tmp_path, monkeypatch, falha):
     monkeypatch.setenv("LOGNAME", "qa")

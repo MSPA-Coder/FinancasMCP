@@ -19,6 +19,8 @@ services:
     environment:
       FINANCAS_MCP_CONFIG: /run/financas-mcp/config.toml
       FINANCAS_MCP_LOCAL_HOST: host.docker.internal
+      # O UID 65532 não tem entrada em /etc/passwd. O AsyncSSH consulta getpass.
+      LOGNAME: financas-mcp
       HOME: /tmp
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
