@@ -71,7 +71,7 @@ jobs:
           # runner sem pular a varredura.
           docker image rm financas-mcp-quality:local
           docker builder prune --all --force
-          docker compose -f .github/docker-compose.yml run --rm trivy \
+          docker compose -f ci/docker-compose.yml run --rm trivy \
             --cache-dir /tmp/trivy-cache \
             image --input /varredura/quality.tar \
                   --scanners vuln \
