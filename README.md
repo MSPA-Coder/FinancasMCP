@@ -216,9 +216,7 @@ sobe o servidor como o Claude Desktop e imprime só contagens, nunca valores.
 
 Na CI, o Python pré-instalado no runner só orquestra os Compose do CB e do CRV,
 cria bancos descartáveis e semeia dados mínimos (`tests/ci/`). Ruff, suíte,
-auditoria de dependências e Trivy executam em contêineres. Ela roda depois de
-cada push só como aviso: a verificação que vale é o `quality` completo na
-máquina antes do commit, que vai direto ao `main`, sem PR. O saldo do cartão
+auditoria de dependências e Trivy executam em contêineres. Rode o quality completo na máquina e aguarde a CI do PR antes do merge. O saldo do cartão
 Carbon é conferido dos dois lados: a semente o calcula pela função das telas do
 CB, e o teste, pelo SQL do MCP.
 
