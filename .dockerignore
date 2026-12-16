@@ -28,3 +28,12 @@ CodexTemp
 .claude
 .codex
 .agents
+
+# Proteção local
+**/.env
+**/.env.*
+**/.secrets
+**/.certs
+**/*.dump
+**/*.sqlite3
+**/*.local.json
